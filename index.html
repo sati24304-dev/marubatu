@@ -1,0 +1,852 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="portrait">
+  <title>●×ゲーム 思考ラボ — 絶対引き分け攻略</title>
+  <style>
+    @font-face {
+      font-family: 'VarelaRound';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-paper: #F5F2EB;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #EDE8DD;
+      --ink-main: #1F252C;
+      --ink-sub: #5E6670;
+      --ink-muted: #8A8377;
+      --border-soft: #DFD9CC;
+      --accent-o: #E0533C;
+      --accent-o-soft: rgba(224, 83, 60, 0.11);
+      --accent-x: #2B5B84;
+      --accent-x-soft: rgba(43, 91, 132, 0.11);
+      --accent-gold: #D99100;
+      --accent-gold-bg: #FFF8E3;
+      --accent-gold-border: #EDD07A;
+      --accent-green: #2F7D57;
+      --accent-green-bg: #EAF6EF;
+      --accent-warn-bg: #FFF1EE;
+      --accent-warn-border: #F2B5A9;
+      --shadow-card: 0 10px 30px rgba(31, 37, 44, 0.07), 0 2px 6px rgba(31, 37, 44, 0.04);
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --font-sans: 'VarelaRound', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'Meiryo', 'Noto Sans JP', sans-serif;
+      --font-mono: 'SpaceMono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-paper);
+      color: var(--ink-main);
+      font-family: var(--font-sans);
+    }
+
+    #board-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+      display: block;
+      touch-action: none;
+    }
+
+    /* Main responsive studio shell layered over full-viewport canvas */
+    .app-shell {
+      position: relative;
+      z-index: 2;
+      pointer-events: none;
+      width: 100vw;
+      height: 100dvh;
+      padding: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .top-bar, .board-header, .control-column {
+      pointer-events: auto;
+    }
+
+    body.is-title-screen .top-bar,
+    body.is-title-screen .board-header,
+    body.is-title-screen .control-column {
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    /* Top header bar */
+    .top-bar {
+      width: 100%;
+      max-width: 900px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+      padding-left: 44px; /* Keep clear of host top-left Play menu on phones */
+    }
+
+    .brand-title {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .brand-title h1 {
+      margin: 0;
+      font-size: clamp(18px, 2.4vw, 24px);
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      color: var(--ink-main);
+      white-space: nowrap;
+    }
+
+    .brand-title .dot-o { color: var(--accent-o); }
+    .brand-title .dot-x { color: var(--accent-x); }
+
+    .brand-sub {
+      font-size: 13px;
+      color: var(--ink-sub);
+      white-space: nowrap;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-soft);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-sub);
+    }
+
+    .stat-pill strong {
+      font-family: var(--font-mono);
+      color: var(--accent-green);
+      font-size: 14px;
+    }
+
+    .btn-ghost {
+      min-height: 38px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-soft);
+      background: var(--bg-surface);
+      color: var(--ink-main);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn-ghost:hover {
+      background: var(--bg-subtle);
+    }
+
+    .btn-ghost:active {
+      transform: scale(0.96);
+    }
+
+    .btn-ghost.is-muted {
+      color: var(--ink-muted);
+      background: var(--bg-subtle);
+    }
+
+    /* Main workspace grid: 2 columns on desktop, stacked portrait on phones */
+    .workspace {
+      width: 100%;
+      max-width: 900px;
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(280px, 460px) minmax(280px, 380px);
+      align-items: center;
+      justify-content: center;
+      gap: clamp(16px, 3vw, 32px);
+    }
+
+    /* Left Column: Board Stage */
+    .board-column {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+    }
+
+    .board-header {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .turn-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: var(--bg-surface);
+      border: 1.5px solid var(--border-soft);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink-main);
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .turn-badge .turn-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--ink-muted);
+    }
+
+    .turn-badge.is-o {
+      border-color: rgba(224, 83, 60, 0.45);
+      background: var(--accent-o-soft);
+      color: #A8321F;
+    }
+    .turn-badge.is-o .turn-dot { background: var(--accent-o); }
+
+    .turn-badge.is-x {
+      border-color: rgba(43, 91, 132, 0.45);
+      background: var(--accent-x-soft);
+      color: #1F4566;
+    }
+    .turn-badge.is-x .turn-dot { background: var(--accent-x); }
+
+    .turn-badge.is-draw {
+      border-color: rgba(47, 125, 87, 0.45);
+      background: var(--accent-green-bg);
+      color: var(--accent-green);
+    }
+    .turn-badge.is-draw .turn-dot { background: var(--accent-green); }
+
+    .move-counter {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-sub);
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-soft);
+    }
+
+    .board-card {
+      position: relative;
+      width: 100%;
+      max-width: 440px;
+      aspect-ratio: 1 / 1;
+      max-height: min(56dvh, 440px);
+      pointer-events: none;
+    }
+
+    /* Right Column: Study Coach & Controls */
+    .control-column {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 100%;
+    }
+
+    .panel-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      box-shadow: 0 4px 14px rgba(31, 37, 44, 0.04);
+    }
+
+    .panel-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      letter-spacing: 0.04em;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Side selector segmented control */
+    .side-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-side {
+      min-height: 44px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border-soft);
+      background: #FAF8F4;
+      color: var(--ink-sub);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.14s ease;
+    }
+
+    .btn-side:hover {
+      background: var(--bg-subtle);
+    }
+
+    .btn-side.side-o.is-active {
+      background: var(--accent-o-soft);
+      border-color: var(--accent-o);
+      color: #A8321F;
+    }
+
+    .btn-side.side-x.is-active {
+      background: var(--accent-x-soft);
+      border-color: var(--accent-x);
+      color: #1F4566;
+    }
+
+    .mark-chip-o { color: var(--accent-o); font-weight: 900; font-size: 16px; }
+    .mark-chip-x { color: var(--accent-x); font-weight: 900; font-size: 16px; }
+
+    /* AI Coach Advice Panel */
+    .coach-panel {
+      background: var(--accent-gold-bg);
+      border: 1.5px solid var(--accent-gold-border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .coach-panel.is-warning {
+      background: var(--accent-warn-bg);
+      border-color: var(--accent-warn-border);
+    }
+
+    .coach-panel.is-success {
+      background: var(--accent-green-bg);
+      border-color: #9DD1B5;
+    }
+
+    .coach-panel.is-muted-panel {
+      background: var(--bg-surface);
+      border-color: var(--border-soft);
+    }
+
+    .coach-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .coach-tag {
+      font-size: 14px;
+      font-weight: 800;
+      color: #8A5A00;
+    }
+
+    .coach-panel.is-warning .coach-tag { color: #B5331E; }
+    .coach-panel.is-success .coach-tag { color: var(--accent-green); }
+    .coach-panel.is-muted-panel .coach-tag { color: var(--ink-sub); }
+
+    .btn-advice-toggle {
+      min-height: 34px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      border: 1.5px solid var(--accent-gold);
+      background: var(--bg-surface);
+      color: #8A5A00;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+
+    .btn-advice-toggle.is-on {
+      background: var(--accent-gold);
+      color: #FFFFFF;
+    }
+
+    .coach-body {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--ink-main);
+    }
+
+    /* Undo / Redo / Reset action bar */
+    .history-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 8px;
+    }
+
+    .btn-action {
+      min-height: 46px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border-soft);
+      background: var(--bg-surface);
+      color: var(--ink-main);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.1s ease, background 0.14s ease, opacity 0.14s ease;
+      white-space: nowrap;
+    }
+
+    .btn-action:hover:not(:disabled) {
+      background: var(--bg-subtle);
+    }
+
+    .btn-action:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    .btn-action:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .btn-reset {
+      background: #FAF8F4;
+      color: var(--ink-sub);
+    }
+
+    /* Inline Result Banner */
+    .result-banner {
+      display: none;
+      background: var(--bg-surface);
+      border: 1.5px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 6px 18px rgba(31, 37, 44, 0.06);
+    }
+
+    .result-banner.is-visible {
+      display: flex;
+    }
+
+    .result-banner.is-draw {
+      border-color: #9DD1B5;
+      background: var(--accent-green-bg);
+    }
+
+    .result-banner.is-lose {
+      border-color: var(--accent-warn-border);
+      background: var(--accent-warn-bg);
+    }
+
+    .result-copy {
+      min-width: 0;
+    }
+
+    .result-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--ink-main);
+    }
+
+    .result-sub {
+      font-size: 12px;
+      color: var(--ink-sub);
+      margin-top: 2px;
+    }
+
+    .result-btns {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .btn-primary-sm {
+      min-height: 40px;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      border: none;
+      background: var(--ink-main);
+      color: #FFFFFF;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-primary-sm:active {
+      transform: scale(0.96);
+    }
+
+    .shortcut-hint {
+      font-size: 12px;
+      color: var(--ink-muted);
+      text-align: center;
+      margin-top: 2px;
+    }
+
+    @media (pointer: coarse) {
+      .shortcut-hint {
+        display: none;
+      }
+    }
+
+    /* Title Screen Overlay over Live Animated Board */
+    .title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(245, 242, 235, 0.78);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      transition: opacity 0.25s ease, visibility 0.25s ease;
+    }
+
+    .title-overlay.is-hidden {
+      display: none;
+    }
+
+    .title-card {
+      width: 100%;
+      max-width: 420px;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1.5px solid var(--border-soft);
+      border-radius: 24px;
+      padding: 28px 24px 24px;
+      box-shadow: 0 18px 46px rgba(31, 37, 44, 0.12);
+      text-align: center;
+    }
+
+    .title-emblem {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: var(--bg-paper);
+      border: 1px solid var(--border-soft);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-sub);
+      margin-bottom: 14px;
+    }
+
+    .title-heading {
+      margin: 0 0 8px;
+      font-size: clamp(28px, 6vw, 34px);
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      color: var(--ink-main);
+    }
+
+    .title-heading .dot-o { color: var(--accent-o); }
+    .title-heading .dot-x { color: var(--accent-x); }
+
+    .title-desc {
+      margin: 0 0 20px;
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--ink-sub);
+    }
+
+    .title-side-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-sub);
+      margin-bottom: 8px;
+    }
+
+    .title-side-picker {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .btn-start {
+      width: 100%;
+      min-height: 52px;
+      border-radius: 14px;
+      border: none;
+      background: var(--ink-main);
+      color: #FFFFFF;
+      font-family: var(--font-sans);
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(31, 37, 44, 0.18);
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .btn-start:hover {
+      background: #2E3742;
+    }
+
+    .btn-start:active {
+      transform: scale(0.97);
+    }
+
+    .title-features {
+      margin-top: 16px;
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .feature-chip {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-sub);
+      background: var(--bg-paper);
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-soft);
+    }
+
+    /* Portrait Phone & Narrow Viewport Layout */
+    @media (max-width: 760px) {
+      .app-shell {
+        justify-content: flex-start;
+        gap: 8px;
+        padding-top: max(10px, env(safe-area-inset-top));
+        padding-bottom: max(10px, env(safe-area-inset-bottom));
+      }
+
+      .brand-sub {
+        display: none;
+      }
+
+      .workspace {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto auto;
+        align-content: start;
+        gap: 10px;
+        overflow-y: auto;
+      }
+
+      .board-column {
+        height: auto;
+        gap: 6px;
+      }
+
+      .board-card {
+        max-width: min(86vw, 350px);
+        max-height: min(44dvh, 350px);
+        padding: 4px;
+      }
+
+      .control-column {
+        gap: 8px;
+      }
+
+      .panel-card, .coach-panel {
+        padding: 10px 12px;
+      }
+
+      .panel-label {
+        margin-bottom: 6px;
+      }
+
+      .coach-body {
+        font-size: 13px;
+        line-height: 1.48;
+      }
+
+      .btn-action, .btn-side {
+        min-height: 44px;
+        font-size: 13px;
+      }
+    }
+  </style>
+<script src="https://www.gstatic.com/pillowfort/storage/v1.js" crossorigin="anonymous"></script></head>
+<body>
+  <canvas id="board-canvas"></canvas>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="top-bar">
+      <div class="brand-title">
+        <h1><span class="dot-o">●</span><span class="dot-x">×</span>思考ラボ</h1>
+        <span class="brand-sub">絶対引き分け攻略</span>
+      </div>
+      <div class="top-actions">
+        <div class="stat-pill" title="完全引き分け達成回数">
+          <span>引き分け</span>
+          <strong id="draws-count">0</strong>
+        </div>
+        <button id="btn-mute" class="btn-ghost" type="button" aria-pressed="false">音声 ON</button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- Board Column -->
+      <section class="board-column" aria-label="3x3 盤面">
+        <div class="board-header">
+          <div id="turn-badge" class="turn-badge is-o">
+            <span class="turn-dot"></span>
+            <span id="turn-text">あなたの番（●）</span>
+          </div>
+          <div id="move-counter" class="move-counter">0手目</div>
+        </div>
+        <div id="board-slot" class="board-card"></div>
+      </section>
+
+      <!-- Coach & Controls Column -->
+      <section class="control-column" aria-label="学習コーチと操作">
+        <!-- Result Banner (shown on game over) -->
+        <div id="result-banner" class="result-banner" role="status" aria-live="polite">
+          <div class="result-copy">
+            <div id="result-title" class="result-title">完全引き分け達成！</div>
+            <div id="result-sub" class="result-sub">最善手順をマスターしました</div>
+          </div>
+          <div class="result-btns">
+            <button id="btn-review-undo" class="btn-ghost" type="button">一手戻る</button>
+            <button id="btn-play-again" class="btn-primary-sm" type="button">もう一局</button>
+          </div>
+        </div>
+
+        <!-- AI Coach Advice Panel -->
+        <div id="coach-panel" class="coach-panel">
+          <div class="coach-header">
+            <span id="coach-tag" class="coach-tag">★ 初手の定石</span>
+            <button id="btn-advice" class="btn-advice-toggle is-on" type="button" aria-pressed="true">アドバイス ON</button>
+          </div>
+          <p id="coach-body" class="coach-body">
+            初手は中央（B2）が最も分かりやすい定石です。中央を押さえると縦・横・斜めの4ラインすべてに絡めます。
+          </p>
+        </div>
+
+        <!-- History Controls: Undo / Redo / Reset -->
+        <div class="panel-card">
+          <div class="panel-label">
+            <span>手順の確認・やり直し</span>
+          </div>
+          <div class="history-actions">
+            <button id="btn-undo" class="btn-action" type="button" disabled>← 一手戻る</button>
+            <button id="btn-redo" class="btn-action" type="button" disabled>一手進む →</button>
+            <button id="btn-reset" class="btn-action btn-reset" type="button">最初から</button>
+          </div>
+        </div>
+
+        <!-- Turn Order Selection -->
+        <div class="panel-card">
+          <div class="panel-label">
+            <span>先攻・後攻の選択（切替で新対局）</span>
+          </div>
+          <div class="side-toggle">
+            <button id="btn-side-o" class="btn-side side-o is-active" type="button">
+              <span class="mark-chip-o">●</span> 先攻で打つ
+            </button>
+            <button id="btn-side-x" class="btn-side side-x" type="button">
+              <span class="mark-chip-x">×</span> 後攻で打つ
+            </button>
+          </div>
+        </div>
+
+        <div class="shortcut-hint">キー操作: 矢印+Enter配置 / Z 戻る / Y 進む / H アドバイス</div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Title Overlay (sits over live animated demo board) -->
+  <div id="title-overlay" class="title-overlay" role="dialog" aria-modal="true" aria-label="タイトル画面">
+    <div class="title-card">
+      <div class="title-emblem">完璧AIコーチ付き・3×3学習ボード</div>
+      <h2 class="title-heading"><span class="dot-o">●</span><span class="dot-x">×</span>思考ラボ</h2>
+      <p class="title-desc">
+        最善を尽くせば必ず引き分けになる●×ゲームの攻略を、<br>
+        AIアドバイスと「戻る・進む」で楽しく学べます。
+      </p>
+
+      <div class="title-side-label">手番を選んでスタート</div>
+      <div class="title-side-picker">
+        <button id="title-side-o" class="btn-side side-o is-active" type="button">
+          <span class="mark-chip-o">●</span> 先攻（自分から）
+        </button>
+        <button id="title-side-x" class="btn-side side-x" type="button">
+          <span class="mark-chip-x">×</span> 後攻（AIから）
+        </button>
+      </div>
+
+      <button id="btn-start" class="btn-start" type="button">対局をはじめる</button>
+
+      <div class="title-features">
+        <span class="feature-chip">★ 最善手アドバイス</span>
+        <span class="feature-chip">← → 一手戻る・進む</span>
+        <span class="feature-chip">完璧Minimax AI</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
